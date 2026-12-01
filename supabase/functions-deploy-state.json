@@ -1,0 +1,13 @@
+{
+  "projectId": "72842094",
+  "functions": {
+    "llm-proxy": {
+      "hasChanged": false,
+      "hash": "74836c4c948c36c77bdcc7e8bf1c34143e54f0dc12c16b0102b4ab470e931ea1"
+    },
+    "web-search": {
+      "hasChanged": false,
+      "hash": "d97128cf2d792d706f37b6be387bc53813812d70c74df308384e66a18421b743"
+    }
+  }
+}
