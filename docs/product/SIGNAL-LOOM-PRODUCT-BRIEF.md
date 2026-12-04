@@ -306,3 +306,19 @@ Treat this document as the product direction, not permission to replace working 
 4. Make a small, testable vertical slice.
 5. Run relevant tests and report actual results.
 6. Keep `main` unchanged until the user explicitly approves a merge.
+
+
+## Immediate UI implementation note
+
+The current Workhorse Map tab already contains a canvas-based 3D source-cluster visualization driven by actual search results. Improve this existing component before introducing a second graph stack.
+
+- Default palette: monochrome.
+- Optional palette: subtle category hues, toggleable in Settings and persisted locally.
+- Keep legend colors synchronized with node and edge colors.
+- The map settles when idle; retain its last orientation.
+- Rotation, scan sweep, and hub pulses are active only while a search is genuinely running.
+- Newly returned sources may animate once on arrival; no looping idle animation.
+- Keep source counts and engine counts tied to actual result arrays.
+- Preserve the existing hover labels and conventional Sources/Activity views.
+
+This is an incremental bridge toward the full event-sourced Loom described above, not a claim that the current map already implements entity extraction, evidence relationships, timeline navigation, or persisted event replay.
