@@ -143,14 +143,19 @@ export function SearchMap({
 
     let frame = 0;
     const started = performance.now();
+    let lastFrame = started;
+    let accumulatedYaw = 0;
 
     const draw = (now: number) => {
       const elapsed = now - started;
+      const delta = Math.min(80, Math.max(0, now - lastFrame));
+      lastFrame = now;
+      if (searchingRef.current) accumulatedYaw += delta * 0.00012;
       const cx = width / 2;
       const cy = height / 2;
       const radius = Math.min(width * 0.44, height * 0.4);
-      // Motion is a signal of active work; the graph settles when the run is idle.
-      const yaw = searchingRef.current ? elapsed * 0.00012 : 0;
+      // Motion is a signal of active work; retain the settled orientation between runs.
+      const yaw = accumulatedYaw;
       const pitch = -0.32;
       const cosYaw = Math.cos(yaw);
       const sinYaw = Math.sin(yaw);
