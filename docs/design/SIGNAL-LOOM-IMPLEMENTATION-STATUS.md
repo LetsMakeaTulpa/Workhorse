@@ -29,12 +29,25 @@ The current application already has:
 
 The map currently visualizes source clusters by search engine/category. It is not yet the complete Signal Loom graph.
 
+## Event-ledger milestone implemented
+
+The first typed event envelope now lives in `src/lib/researchEvents.ts` and is persisted inside the existing `activity_logs.details` JSON field under `loom_event` / `loom_schema_version`. This deliberately reuses the existing durable activity store rather than introducing a second database before the local-first storage migration is designed.
+
+Currently emitted events:
+- `search.started` — query, selected engines, and dork mode; attached to the running search activity row.
+- `sources.persisted` — source database IDs, count, and original query; emitted only after the source insert returns persisted rows.
+- `search.completed` — query and fused result count.
+- `search.failed` — query and failure reason.
+
+Legacy activity detail keys remain intact. The activity row's database ID and `created_at` remain the authoritative record identity and timestamp; the typed event timestamp is included for a stable event contract. This is an initial event spine, not yet a full event-sourced architecture or graph projection.
+
 ## Not implemented yet
 
 The following remain product requirements, not completed features:
 - Local-first personal runtime replacing mandatory Supabase auth/database.
 - SQLite/FTS5 archive and durable local event store.
-- Typed, persisted domain event stream and replay.
+- Full typed domain event coverage for dork batches, extraction, model/tool activity, findings, annotations, and replay; current event envelope covers the main search lifecycle and persisted source batches only.
+- Graph projection and UI rendering from the event ledger.
 - Distinct task/provider/source/document/entity/claim/finding node types.
 - Provenance-backed relationship edges, corroboration, and contradiction graph.
 - Timeline and unified research archive views.
@@ -55,3 +68,8 @@ Before adding more graph visuals, create the durable research event model and co
 ## Latest refinement
 
 The canvas now pauses its animation-frame loop once the graph is settled and no search is active. It wakes for a new result, a search start, a palette change, or a viewport resize. This avoids running an invisible animation loop in the background. During active search, rotation advances incrementally and the final orientation is retained when work stops.
+
+
+## Latest engineering increment
+
+The main search path now writes typed Signal Loom events into the existing activity log: search start, persisted source batch (including database source IDs), search completion, and search failure. This gives future graph projection a truthful event source while preserving the current schema and existing activity panel. No local build or browser validation was performed in this increment; verify with the repository build and smoke checks before merge.
