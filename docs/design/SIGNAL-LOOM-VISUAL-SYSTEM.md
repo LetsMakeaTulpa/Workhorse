@@ -143,3 +143,21 @@ Don't:
 - Infer corroboration from duplicate copies of one source.
 - Hide blocked or failed operations.
 - Let the graph replace citations, notes, or exportable evidence.
+
+
+## Palette behavior — refined decision
+
+The default treatment is **monochrome**: quiet graphite/silver tones with minimal glow. An optional **category color** setting uses restrained, low-saturation hues to distinguish research layers (surface web, academic, community, deep web, dark web, OSINT). It is a functional aid, not decoration.
+
+- Palette selection is user-controlled and stored locally on the device.
+- Monochrome is the default, including first launch and storage-unavailable contexts.
+- Category hues are muted and low-contrast enough not to compete with source titles or evidence text.
+- Color is never the sole indicator of source type, task state, confidence, or failure.
+- The settings control must preview the palette and describe what it changes.
+- The selected palette must update the graph and legend together without restarting a research run.
+
+### Motion refinement
+
+The current Workhorse source map is the first implementation surface. Its cloud should settle when idle and retain its orientation between runs. Rotation, scan sweeps, and hub pulses are permitted only while a real search is active. New result arrival may use a brief one-shot reveal transition. Once the result is displayed, it becomes still.
+
+The longer-term Loom graph should use the same rule: event-driven motion, not continuous ambient animation. A paused or completed investigation should be visually calm.
