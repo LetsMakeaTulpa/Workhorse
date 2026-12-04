@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" role="img" aria-labelledby="title desc">
+<title id="title">Signal Loom real event to visual state mapping</title>
+<desc id="desc">Five stages show a real task dispatch, result discovery, extraction, corroboration, and a failure state, each paired with a truthful UI representation.</desc>
+<rect width="1200" height="440" rx="24" fill="#07111c"/>
+<g font-family="Inter,Arial,sans-serif" fill="#eef7ff">
+ <text x="42" y="52" font-size="24" font-weight="700">REAL EVENTS → VISIBLE STATE</text>
+ <text x="42" y="78" font-size="13" fill="#91a9bd">The graph never invents activity. These transitions are emitted by the research pipeline.</text>
+</g>
+<g stroke="#24445a" stroke-width="2" fill="none">
+ <path d="M130 200H1070"/>
+ <path d="M250 200H330M490 200H570M730 200H810M970 200H1050"/>
+</g>
+<g font-family="Inter,Arial,sans-serif" text-anchor="middle">
+ <g>
+  <circle cx="130" cy="200" r="45" fill="#09273a" stroke="#24cfff" stroke-width="3"/>
+  <path d="M112 200h36m-18-18v36" stroke="#8deaff" stroke-width="3" stroke-linecap="round"/>
+  <text x="130" y="280" fill="#f1f8ff" font-size="16" font-weight="700">Dispatch</text>
+  <text x="130" y="302" fill="#9cb5c7" font-size="12">task.started</text>
+  <text x="130" y="326" fill="#62dfff" font-size="12">Thread activates</text>
+ </g>
+ <g>
+  <circle cx="370" cy="200" r="45" fill="#09273a" stroke="#24cfff" stroke-width="3"/>
+  <circle cx="370" cy="200" r="13" fill="none" stroke="#8deaff" stroke-width="3"/>
+  <path d="M370 155v-14m0 118v-14m-45-45h-14m118 0h-14" stroke="#8deaff" stroke-width="2"/>
+  <text x="370" y="280" fill="#f1f8ff" font-size="16" font-weight="700">Discover</text>
+  <text x="370" y="302" fill="#9cb5c7" font-size="12">source.discovered</text>
+  <text x="370" y="326" fill="#62dfff" font-size="12">Source node appears</text>
+ </g>
+ <g>
+  <circle cx="610" cy="200" r="45" fill="#102b2a" stroke="#32d9a1" stroke-width="3"/>
+  <path d="M595 178h24v32h-24zM600 187h14m-14 7h14m-14 7h10" stroke="#9af1d0" stroke-width="2" fill="none"/>
+  <text x="610" y="280" fill="#f1f8ff" font-size="16" font-weight="700">Extract</text>
+  <text x="610" y="302" fill="#9cb5c7" font-size="12">document.extracted</text>
+  <text x="610" y="326" fill="#73e9bd" font-size="12">Document node + passage</text>
+ </g>
+ <g>
+  <circle cx="850" cy="200" r="45" fill="#282014" stroke="#ffb85c" stroke-width="3"/>
+  <path d="M829 200l13 13 29-31" stroke="#ffd18b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="850" y="280" fill="#f1f8ff" font-size="16" font-weight="700">Corroborate</text>
+  <text x="850" y="302" fill="#9cb5c7" font-size="12">evidence.correlated</text>
+  <text x="850" y="326" fill="#ffd18b" font-size="12">Evidence edge appears</text>
+ </g>
+ <g>
+  <circle cx="1090" cy="200" r="45" fill="#301b1e" stroke="#ff746b" stroke-width="3"/>
+  <path d="M1073 183l34 34m0-34l-34 34" stroke="#ffaaa3" stroke-width="4" stroke-linecap="round"/>
+  <text x="1090" y="280" fill="#f1f8ff" font-size="16" font-weight="700">Fail / Block</text>
+  <text x="1090" y="302" fill="#9cb5c7" font-size="12">fetch.failed / blocked</text>
+  <text x="1090" y="326" fill="#ff9c95" font-size="12">Visible reason, no fake success</text>
+ </g>
+</g>
+<rect x="42" y="365" width="1116" height="42" rx="10" fill="#0c1e2c" stroke="#1d3a50"/>
+<text x="600" y="391" text-anchor="middle" fill="#a9bfd0" font-family="Inter,Arial,sans-serif" font-size="13">Each state is persisted with event ID, run ID, timestamp, task/source references, and provenance.</text>
+</svg>
