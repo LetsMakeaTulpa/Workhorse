@@ -82,6 +82,7 @@ export function SearchMap({
   const hubsRef = useRef<Map<string, Vec>>(new Map());
   const searchingRef = useRef(isSearching);
   const colorModeRef = useRef(colorMode);
+  const wakeRef = useRef<(() => void) | null>(null);
   const hoverRef = useRef<{ x: number; y: number } | null>(null);
   const projectedRef = useRef<{ node: Node; sx: number; sy: number }[]>([]);
 
@@ -118,7 +119,12 @@ export function SearchMap({
     engines.forEach((engine, index) => hubs.set(engine, ringHub(index, engines.length)));
     hubsRef.current = hubs;
     nodesRef.current = next;
+    wakeRef.current?.();
   }, [results]);
+
+  useEffect(() => {
+    if (isSearching) wakeRef.current?.();
+  }, [isSearching]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -145,6 +151,8 @@ export function SearchMap({
     const started = performance.now();
     let lastFrame = started;
     let accumulatedYaw = 0;
+
+    let disposed = false;
 
     const draw = (now: number) => {
       const elapsed = now - started;
@@ -300,9 +308,15 @@ export function SearchMap({
       }
 
       projectedRef.current = projected.map((item) => ({ node: item.node, sx: item.sx, sy: item.sy }));
-      frame = requestAnimationFrame(draw);
+      const revealing = nodesRef.current.some((node) => now - node.born < 520);
+      if (searchingRef.current || revealing) frame = requestAnimationFrame(draw);
+      else frame = 0;
     };
 
+    const wake = () => {
+      if (!disposed && frame === 0) frame = requestAnimationFrame(draw);
+    };
+    wakeRef.current = wake;
     frame = requestAnimationFrame(draw);
 
     const onMove = (event: MouseEvent) => {
@@ -316,7 +330,9 @@ export function SearchMap({
     canvas.addEventListener('mouseleave', onLeave);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
+      if (wakeRef.current === wake) wakeRef.current = null;
       observer.disconnect();
       canvas.removeEventListener('mousemove', onMove);
       canvas.removeEventListener('mouseleave', onLeave);
