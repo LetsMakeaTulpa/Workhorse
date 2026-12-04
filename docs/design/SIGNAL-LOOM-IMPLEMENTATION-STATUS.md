@@ -51,3 +51,7 @@ The GitHub file updates succeeded. A local dependency install, TypeScript build,
 ## Next implementation priority
 
 Before adding more graph visuals, create the durable research event model and connect existing search/activity/source operations to it. Then replace the current engine-cluster-only visualization incrementally with a graph that can show provenance-backed documents, entities, claims, and relationships.
+
+## Latest refinement
+
+The canvas now pauses its animation-frame loop once the graph is settled and no search is active. It wakes for a new result, a search start, a palette change, or a viewport resize. This avoids running an invisible animation loop in the background. During active search, rotation advances incrementally and the final orientation is retained when work stops.
