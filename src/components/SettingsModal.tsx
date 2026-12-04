@@ -13,6 +13,7 @@ import {
 import { describeEmptyResultBlock } from '../lib/emptyResultPref';
 import { X, Layers, Cpu, Globe, Shield, Key, RotateCcw, Loader2, Check } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import type { LoomColorMode } from '../lib/loomVisualPref';
 
 interface SettingsModalProps {
   presets: ResearchPreset[];
@@ -24,6 +25,8 @@ interface SettingsModalProps {
   /** whether an unsourced answer's prose must say that it is unsourced */
   emptyResultBlock: boolean;
   onEmptyResultBlockChange: (enabled: boolean) => void;
+  loomColorMode: LoomColorMode;
+  onLoomColorModeChange: (mode: LoomColorMode) => void;
 }
 
 const ENGINE_DESCRIPTIONS: Record<string, string> = {
@@ -43,6 +46,8 @@ export function SettingsModal({
   userId,
   emptyResultBlock,
   onEmptyResultBlockChange,
+  loomColorMode,
+  onLoomColorModeChange,
 }: SettingsModalProps) {
   const current = presets.find((p) => p.name === selectedPreset);
   const [keyConfigured, setKeyConfigured] = useState<boolean | null>(null);
@@ -245,6 +250,62 @@ export function SettingsModal({
                 If an engine still reports a missing key after saving, the search function in this project is
                 an older build — redeploy it once and it will read these rows.
               </p>
+            </div>
+          </div>
+
+          {/* Loom palette — neutral by default; category colors are an optional visual aid. */}
+          <div>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-text-muted">
+              Loom color treatment
+            </label>
+            <div className="rounded-lg border border-border-subtle bg-bg-elevated p-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={loomColorMode === 'category'}
+                  aria-label="Use subtle category colors in the Loom"
+                  onClick={() => onLoomColorModeChange(loomColorMode === 'category' ? 'monochrome' : 'category')}
+                  className={`relative h-5 w-9 flex-shrink-0 rounded-full border transition-colors ${
+                    loomColorMode === 'category'
+                      ? 'border-accent/40 bg-accent/15'
+                      : 'border-border-subtle bg-bg-hover'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all ${
+                      loomColorMode === 'category' ? 'left-[18px] bg-accent' : 'left-0.5 bg-text-muted'
+                    }`}
+                  />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-text-primary">
+                    {loomColorMode === 'category' ? 'Subtle category colors' : 'Monochrome'}
+                  </div>
+                  <p className="mt-0.5 text-[10px] text-text-muted">
+                    {loomColorMode === 'category'
+                      ? 'Muted hues distinguish research categories without dominating the evidence.'
+                      : 'Neutral grayscale keeps the graph quiet and low-distraction.'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1" aria-hidden="true">
+                  {loomColorMode === 'category' ? (
+                    <>
+                      <span className="h-2 w-2 rounded-full bg-sky-400/70" />
+                      <span className="h-2 w-2 rounded-full bg-violet-400/70" />
+                      <span className="h-2 w-2 rounded-full bg-emerald-400/70" />
+                      <span className="h-2 w-2 rounded-full bg-amber-400/70" />
+                    </>
+                  ) : (
+                    <>
+                      <span className="h-2 w-2 rounded-full bg-zinc-300/70" />
+                      <span className="h-2 w-2 rounded-full bg-zinc-400/70" />
+                      <span className="h-2 w-2 rounded-full bg-zinc-500/70" />
+                    </>
+                  )}
+                </div>
+              </div>
+              <p className="mt-2 text-[10px] text-text-muted">Saved on this device. Color never carries meaning by itself; labels and source details remain available in either mode.</p>
             </div>
           </div>
 

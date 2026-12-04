@@ -15,6 +15,7 @@ import { DORK_LANES, expandLane } from '../lib/dorks';
 import { compilationStatus, describeCompilation } from '../lib/compileReport';
 import { recordLanes, type RunRecord } from '../lib/runRecord';
 import type { ActivityLog, ResearchPreset, Source } from '../types';
+import { createResearchEvent, withResearchEvent } from '../lib/researchEvents';
 
 /**
  * What the activity row stores about a run's yield: per engine, the counts plus the titles the
@@ -175,7 +176,10 @@ export function useSearch({
         convId,
         'search',
         `Searching across ${enginesToUse.length} engines`,
-        { engines: enginesToUse, useDorks },
+        withResearchEvent(
+          { engines: enginesToUse, useDorks },
+          createResearchEvent('search.started', { query, engines: enginesToUse, useDorks }),
+        ),
         'running',
       );
 
@@ -329,6 +333,15 @@ export function useSearch({
         }
 
         if (fused.length > 0) await saveSources(convId, fused, query);
+        await logActivity(
+          convId,
+          'search',
+          `Search result set completed with ${fused.length} sources`,
+          withResearchEvent(
+            { result_count: fused.length, queries_used: sentQueries },
+            createResearchEvent('search.completed', { query, resultCount: fused.length }),
+          ),
+        );
         // The ranked lists each lane returned exist nowhere else once fusion has run — the fused
         // rows cannot say which engine offered a page, or that an engine offered nothing. Stored
         // whether or not the gate kept anything, because the zeros are the comparison.
@@ -352,7 +365,14 @@ export function useSearch({
         console.error('Search error:', err);
         setResults([]);
         setLaneYield([]);
-        await logActivity(convId, 'search', `Search failed: ${err instanceof Error ? err.message : 'unknown'}`, {}, 'failed');
+        const reason = err instanceof Error ? err.message : 'unknown';
+        await logActivity(
+          convId,
+          'search',
+          `Search failed: ${reason}`,
+          withResearchEvent({}, createResearchEvent('search.failed', { query, reason })),
+          'failed',
+        );
         return [];
       } finally {
         if (isCurrent()) {

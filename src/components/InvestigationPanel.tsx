@@ -9,6 +9,7 @@ import { Search, Bookmark, Share2, Trash2, Loader2, Globe, Activity, FileText, S
 import { SearchMap } from './SearchMap';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import type { LoomColorMode } from '../lib/loomVisualPref';
 
 interface InvestigationPanelProps {
   searchResults: Source[];
@@ -41,6 +42,7 @@ interface InvestigationPanelProps {
   tab: PanelTab;
   onTabChange: (tab: PanelTab) => void;
   onCollapse: () => void;
+  loomColorMode: LoomColorMode;
 }
 
 export type PanelTab = 'map' | 'activity' | 'sources' | 'evidence';
@@ -65,6 +67,7 @@ export function InvestigationPanel({
   tab,
   onTabChange,
   onCollapse,
+  loomColorMode,
 }: InvestigationPanelProps) {
   return (
     <aside className="flex w-80 flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-deep">
@@ -91,7 +94,7 @@ export function InvestigationPanel({
       </div>
 
       <div className={`flex-1 overflow-y-auto ${tab === 'map' ? '' : 'p-3'}`}>
-        {tab === 'map' && <SearchMap results={searchResults} isSearching={isSearching} />}
+        {tab === 'map' && <SearchMap results={searchResults} isSearching={isSearching} colorMode={loomColorMode} />}
         {tab === 'activity' && <ActivityTab logs={activityLogs} isSearching={isSearching} />}
         {tab === 'sources' && (
           <SourcesTab

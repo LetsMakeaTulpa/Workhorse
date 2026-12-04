@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+<title id="title">Signal Loom live evidence graph concept</title>
+<desc id="desc">A central investigation connects to real research tasks, providers, source documents, entities, and corroborating or contradictory evidence.</desc>
+<defs>
+ <radialGradient id="bg"><stop stop-color="#10283a"/><stop offset="1" stop-color="#050b13"/></radialGradient>
+ <linearGradient id="cyan"><stop stop-color="#20d9ff"/><stop offset="1" stop-color="#2878ff"/></linearGradient>
+ <linearGradient id="amber"><stop stop-color="#ffc15c"/><stop offset="1" stop-color="#ff7c45"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="720" rx="24" fill="url(#bg)"/>
+<g stroke="#183247" stroke-width="1" opacity=".55">
+ <path d="M0 80H1200M0 160H1200M0 240H1200M0 320H1200M0 400H1200M0 480H1200M0 560H1200M0 640H1200"/>
+ <path d="M80 0V720M160 0V720M240 0V720M320 0V720M400 0V720M480 0V720M560 0V720M640 0V720M720 0V720M800 0V720M880 0V720M960 0V720M1040 0V720M1120 0V720"/>
+</g>
+<g fill="none" stroke-linecap="round">
+ <path d="M600 350 C470 260 380 180 260 170" stroke="#20cfff" stroke-width="3"/>
+ <path d="M600 350 C760 230 830 170 970 160" stroke="#a68aff" stroke-width="3"/>
+ <path d="M600 350 C770 420 880 500 1030 530" stroke="#32d9a1" stroke-width="3"/>
+ <path d="M600 350 C440 440 360 520 220 550" stroke="#ffad57" stroke-width="3"/>
+ <path d="M600 350 C590 220 610 150 630 90" stroke="#28bfff" stroke-width="2"/>
+ <path d="M600 350 C600 470 620 560 650 640" stroke="#8c9eb5" stroke-width="2"/>
+ <path d="M260 170L170 90M260 170L340 80M970 160L1080 100M970 160L1060 260M1030 530L1120 600M1030 530L900 620M220 550L100 630M220 550L300 650" stroke="#31546b" stroke-width="1.5"/>
+ <path d="M260 170 C390 220 470 300 600 350" stroke="#20cfff" stroke-width="1" stroke-dasharray="4 9" opacity=".7"/>
+ <path d="M970 160 C850 250 760 300 600 350" stroke="#a68aff" stroke-width="1" stroke-dasharray="4 9" opacity=".7"/>
+ <path d="M780 430 Q880 370 970 160" stroke="#ff6c64" stroke-width="2.5" stroke-dasharray="9 8"/>
+</g>
+<g filter="url(#glow)">
+ <circle cx="600" cy="350" r="76" fill="#071b2a" stroke="#22d5ff" stroke-width="4"/>
+ <circle cx="600" cy="350" r="62" fill="none" stroke="#22d5ff" stroke-opacity=".3" stroke-width="2"/>
+ <circle cx="260" cy="170" r="42" fill="#082438" stroke="#20cfff" stroke-width="3"/>
+ <circle cx="970" cy="160" r="42" fill="#1b1630" stroke="#a68aff" stroke-width="3"/>
+ <circle cx="1030" cy="530" r="42" fill="#092a27" stroke="#32d9a1" stroke-width="3"/>
+ <circle cx="220" cy="550" r="42" fill="#2b1b16" stroke="#ffad57" stroke-width="3"/>
+ <circle cx="630" cy="90" r="28" fill="#082438" stroke="#28bfff" stroke-width="2"/>
+ <circle cx="650" cy="640" r="28" fill="#172231" stroke="#8c9eb5" stroke-width="2"/>
+</g>
+<g fill="#eef8ff" font-family="Inter,Arial,sans-serif" text-anchor="middle">
+ <text x="600" y="344" font-size="17" font-weight="700">INVESTIGATION</text><text x="600" y="369" font-size="13" fill="#7eeaff">Question / Run ID</text>
+ <text x="260" y="177" font-size="14" font-weight="700">SEARCH</text><text x="260" y="230" font-size="13" fill="#8fdfff">Provider cluster</text>
+ <text x="970" y="167" font-size="14" font-weight="700">ARCHIVE</text><text x="970" y="220" font-size="13" fill="#c9baff">Historical sources</text>
+ <text x="1030" y="537" font-size="14" font-weight="700">EVIDENCE</text><text x="1030" y="590" font-size="13" fill="#8bf0c8">Extracted passages</text>
+ <text x="220" y="557" font-size="14" font-weight="700">AGENTS</text><text x="220" y="610" font-size="13" fill="#ffd09a">Task states</text>
+ <text x="630" y="96" font-size="12">TASK</text><text x="650" y="646" font-size="12">ENTITY</text>
+</g>
+<g fill="#b8c9d8" font-family="Inter,Arial,sans-serif" font-size="13">
+ <text x="55" y="48" font-size="22" font-weight="700" fill="#f2f8ff">THE LOOM</text>
+ <text x="55" y="70" fill="#7f9caf">A live map of evidence — every thread has a recorded event behind it</text>
+ <text x="760" y="402" fill="#ff9c91">Contradicts</text>
+ <text x="790" y="422" fill="#ff9c91" font-size="11">two cited passages</text>
+ <text x="75" y="680" fill="#7993a8" font-size="11">Concept diagram · relationship lines require provenance · proximity is not evidence</text>
+</g>
+<g fill="#20d9ff"><circle cx="440" cy="245" r="5"/><circle cx="385" cy="210" r="4"/><circle cx="830" cy="235" r="5"/><circle cx="900" cy="205" r="4"/></g>
+<g fill="#ffbd62"><circle cx="420" cy="470" r="5"/><circle cx="365" cy="500" r="4"/></g>
+<g fill="#39e0a7"><circle cx="870" cy="455" r="5"/><circle cx="930" cy="495" r="4"/></g>
+</svg>

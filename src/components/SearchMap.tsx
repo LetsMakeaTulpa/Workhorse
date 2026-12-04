@@ -6,18 +6,32 @@ import type { Source } from '../types';
  * Live 3D cluster map of a search.
  *
  * Each engine owns a hub on a Fibonacci sphere; every source orbits its engine's hub.
- * Nodes ignite as results arrive (so a search visibly fills the sphere), hubs pulse while
- * engines are still working, and the whole cloud turns slowly. Hand-rolled projection in
- * 2D canvas: no three.js, no new dependency, and it stays cheap at ~60 nodes.
+ * Nodes appear when real search results arrive; hubs and the scan sweep animate only while a
+ * search is active. The layout settles when idle. Hand-rolled projection in 2D canvas: no
+ * three.js, no new dependency, and it stays cheap at ~60 nodes.
  */
 
-const GROUP_COLORS: Record<string, string> = {
-  Web: '#d6d9dd',
-  Academic: '#b8bcc2',
-  Community: '#9ca1a8',
-  'Deep web': '#82878e',
-  'Dark web': '#6a6f76',
-  OSINT: '#c4c8ce',
+const MONOCHROME: Record<string, string> = {
+  Web: '#b9c0c8',
+  Academic: '#aeb6bf',
+  Community: '#9da6b0',
+  'Deep web': '#929ca7',
+  'Dark web': '#7f8995',
+  OSINT: '#a6afb9',
+};
+
+const CATEGORY_COLORS: Record<string, string> = {
+  Web: '#83aebe',
+  Academic: '#a99ac4',
+  Community: '#86aa9c',
+  'Deep web': '#a5a080',
+  'Dark web': '#a28eaa',
+  OSINT: '#c09b78',
+};
+
+const colorForGroup = (mode: 'monochrome' | 'category', group: string) => {
+  const palette = mode === 'category' ? CATEGORY_COLORS : MONOCHROME;
+  return palette[group] ?? palette.Web;
 };
 
 const baseEngine = (engine: string) => (engine || 'unknown').split('+')[0].trim();
@@ -54,15 +68,26 @@ function ringHub(index: number, count: number): Vec {
   };
 }
 
-export function SearchMap({ results, isSearching }: { results: Source[]; isSearching: boolean }) {
+export function SearchMap({
+  results,
+  isSearching,
+  colorMode = 'monochrome',
+}: {
+  results: Source[];
+  isSearching: boolean;
+  colorMode?: 'monochrome' | 'category';
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nodesRef = useRef<Node[]>([]);
   const hubsRef = useRef<Map<string, Vec>>(new Map());
   const searchingRef = useRef(isSearching);
+  const colorModeRef = useRef(colorMode);
+  const wakeRef = useRef<(() => void) | null>(null);
   const hoverRef = useRef<{ x: number; y: number } | null>(null);
   const projectedRef = useRef<{ node: Node; sx: number; sy: number }[]>([]);
 
   searchingRef.current = isSearching;
+  colorModeRef.current = colorMode;
 
   useEffect(() => {
     const now = performance.now();
@@ -94,7 +119,16 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
     engines.forEach((engine, index) => hubs.set(engine, ringHub(index, engines.length)));
     hubsRef.current = hubs;
     nodesRef.current = next;
+    wakeRef.current?.();
   }, [results]);
+
+  useEffect(() => {
+    if (isSearching) wakeRef.current?.();
+  }, [isSearching]);
+
+  useEffect(() => {
+    wakeRef.current?.();
+  }, [colorMode]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -112,6 +146,7 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      wakeRef.current?.();
     };
     resize();
     const observer = new ResizeObserver(resize);
@@ -119,13 +154,21 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
 
     let frame = 0;
     const started = performance.now();
+    let lastFrame = started;
+    let accumulatedYaw = 0;
+
+    let disposed = false;
 
     const draw = (now: number) => {
       const elapsed = now - started;
+      const delta = Math.min(80, Math.max(0, now - lastFrame));
+      lastFrame = now;
+      if (searchingRef.current) accumulatedYaw += delta * 0.00012;
       const cx = width / 2;
       const cy = height / 2;
       const radius = Math.min(width * 0.44, height * 0.4);
-      const yaw = elapsed * 0.00022;
+      // Motion is a signal of active work; retain the settled orientation between runs.
+      const yaw = accumulatedYaw;
       const pitch = -0.32;
       const cosYaw = Math.cos(yaw);
       const sinYaw = Math.sin(yaw);
@@ -161,7 +204,7 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
         if (!hub) continue;
         const from = project(hub);
         const drift = 0.44;
-        const wobble = Math.sin(elapsed * 0.0006 + node.phase) * 0.06;
+        const wobble = scanning ? Math.sin(elapsed * 0.0006 + node.phase) * 0.035 : 0;
         const position: Vec = {
           x: hub.x + node.ox * drift + wobble,
           y: hub.y + node.oy * drift + wobble * 0.6,
@@ -169,7 +212,7 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
         };
         const to = project(position);
         const age = Math.min(1, (now - node.born) / 520);
-        const color = GROUP_COLORS[node.group] ?? GROUP_COLORS.Web;
+        const color = colorForGroup(colorModeRef.current, node.group);
         ctx.strokeStyle = color;
         ctx.globalAlpha = 0.10 * age * to.scale;
         ctx.beginPath();
@@ -184,7 +227,7 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
       for (const [engine, hub] of hubs) {
         const count = nodes.filter((node) => node.engine === engine).length;
         const point = project(hub);
-        const color = GROUP_COLORS[engineGroup(engine)] ?? GROUP_COLORS.Web;
+        const color = colorForGroup(colorModeRef.current, engineGroup(engine));
         const pulse = scanning ? 0.55 + 0.45 * Math.sin(elapsed * 0.004 + count) : 0.55;
         ctx.globalAlpha = point.scale;
         ctx.fillStyle = color;
@@ -209,7 +252,7 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
       projected.sort((a, b) => b.depth - a.depth);
       for (const item of projected) {
         const age = Math.min(1, (now - item.node.born) / 520);
-        const color = GROUP_COLORS[item.node.group] ?? GROUP_COLORS.Web;
+        const color = colorForGroup(colorModeRef.current, item.node.group);
         const size = (1.5 + 2.2 * item.depth * 0) + 2.4 * age;
         ctx.globalAlpha = 0.35 + 0.65 * age;
         ctx.fillStyle = color;
@@ -270,9 +313,15 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
       }
 
       projectedRef.current = projected.map((item) => ({ node: item.node, sx: item.sx, sy: item.sy }));
-      frame = requestAnimationFrame(draw);
+      const revealing = nodesRef.current.some((node) => now - node.born < 520);
+      if (searchingRef.current || revealing) frame = requestAnimationFrame(draw);
+      else frame = 0;
     };
 
+    const wake = () => {
+      if (!disposed && frame === 0) frame = requestAnimationFrame(draw);
+    };
+    wakeRef.current = wake;
     frame = requestAnimationFrame(draw);
 
     const onMove = (event: MouseEvent) => {
@@ -286,7 +335,9 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
     canvas.addEventListener('mouseleave', onLeave);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
+      if (wakeRef.current === wake) wakeRef.current = null;
       observer.disconnect();
       canvas.removeEventListener('mousemove', onMove);
       canvas.removeEventListener('mouseleave', onLeave);
@@ -320,7 +371,7 @@ export function SearchMap({ results, isSearching }: { results: Source[]; isSearc
         ) : (
           groups.map((group) => (
             <span key={group} className="flex items-center gap-1 text-[9px] uppercase tracking-wider text-text-muted">
-              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: GROUP_COLORS[group] }} />
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: colorForGroup(colorMode, group) }} />
               {group}
             </span>
           ))
