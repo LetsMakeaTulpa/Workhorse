@@ -31,6 +31,7 @@ import { insertRowTolerant, noteDroppedColumns, retryLinkFor, updateRowTolerant 
 import { runToolSearch as executeToolSearch } from './lib/toolSearch';
 import type { RunRecord } from './lib/runRecord';
 import { readLoomColorMode, writeLoomColorMode, type LoomColorMode } from './lib/loomVisualPref';
+import { createResearchEvent, withResearchEvent } from './lib/researchEvents';
 
 const DEFAULT_MODEL = 'xortron/RESTRICTED-RESEARCH-MODEL';
 
@@ -274,7 +275,24 @@ export default function App() {
       source_type: r.source_engine === 'arxiv' || r.source_engine === 'openalex' ? 'academic' : 'web',
     }));
     const { data } = await supabase.from('sources').insert(rows).select();
-    if (data) setSources((previous) => [...(data as SourceRecord[]), ...previous].slice(0, 50));
+    if (data) {
+      const persisted = data as SourceRecord[];
+      setSources((previous) => [...persisted, ...previous].slice(0, 50));
+      // The graph may project only sources that the database actually accepted.
+      await logActivity(
+        conversationId,
+        'analyze',
+        `Persisted ${persisted.length} source records`,
+        withResearchEvent(
+          { source_count: persisted.length },
+          createResearchEvent('sources.persisted', {
+            query: originalQuery,
+            sourceIds: persisted.map((source) => source.id),
+            count: persisted.length,
+          }),
+        ),
+      );
+    }
   };
 
   const abortStream = useCallback(() => streamRunRef.current?.abort(), []);
