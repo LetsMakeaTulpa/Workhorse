@@ -127,6 +127,10 @@ export function SearchMap({
   }, [isSearching]);
 
   useEffect(() => {
+    wakeRef.current?.();
+  }, [colorMode]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -142,6 +146,7 @@ export function SearchMap({
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      wakeRef.current?.();
     };
     resize();
     const observer = new ResizeObserver(resize);
