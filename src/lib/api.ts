@@ -27,7 +27,7 @@ async function proxyHeaders(): Promise<Record<string, string>> {
 }
 
 const FEATHERLESS_CATALOG = 'https://api.featherless.ai/v1/models';
-const DEFAULT_MODEL = 'xortron/RESTRICTED-RESEARCH-MODEL';
+const DEFAULT_MODEL = 'darkc0de/XORTRON-RICO-v3';
 
 function mapModel(m: Record<string, unknown>): ModelInfo {
   return {
@@ -114,7 +114,10 @@ export async function fetchModels(): Promise<{ models: ModelInfo[]; default_mode
 
   // pin the XORTRON line to the top of every view, including the "All" lane
   const pinned = [...models.filter((model) => isXortron(model.id)), ...models.filter((model) => !isXortron(model.id))];
-  return { models: pinned, default_model: data.default_model ?? DEFAULT_MODEL };
+  const defaultModel = pinned.some((model) => model.id === DEFAULT_MODEL)
+    ? DEFAULT_MODEL
+    : data.default_model ?? DEFAULT_MODEL;
+  return { models: pinned, default_model: defaultModel };
 }
 
 /** Featherless nests its real message inside a JSON string, e.g. plan limits and capacity errors. */

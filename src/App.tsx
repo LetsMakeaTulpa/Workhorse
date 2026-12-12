@@ -33,7 +33,7 @@ import type { RunRecord } from './lib/runRecord';
 import { modelPersonality } from './lib/modelPersonality';
 import { MediaStudio } from './components/MediaStudio';
 
-const DEFAULT_MODEL = 'xortron/RESTRICTED-RESEARCH-MODEL';
+const DEFAULT_MODEL = 'darkc0de/XORTRON-RICO-v3';
 
 /** Appended to an answer the user stopped mid-stream: the row must never read as finished prose. */
 const STOPPED_NOTE = '_(Stopped before completion — this is a partial answer.)_';

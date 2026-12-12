@@ -25,7 +25,7 @@ if (!process.env.API_MODULE) {
 }
 
 const {
-  chatCompletion, fallbackChain, isRetryableModelError, modelReliability, recordModelResult,
+  chatCompletion, fallbackChain, fetchModels, isRetryableModelError, modelReliability, recordModelResult,
   modelHealthCount, clearModelHealth, getModelHealth,
 } = await import(asUrl(API_PATH));
 
@@ -256,6 +256,21 @@ function run(responses) {
 // 8. retryable classification
 check('capacity_exhausted is retryable', isRetryableModelError('capacity_exhausted (HTTP 503)'));
 check('switching limit is not retryable', !isRetryableModelError('model_switching_limit_exceeded'));
+
+// The requested model takes precedence over a stale server-side default when it is available.
+{
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('/functions/v1/llm-proxy/models')) {
+      return Response.json({
+        models: [{ id: 'darkc0de/XORTRON-RICO-v3' }, { id: 'Qwen/Qwen3-8B' }],
+        default_model: 'Qwen/Qwen3-8B',
+      });
+    }
+    return Response.json({ data: [] });
+  };
+  const { default_model } = await fetchModels();
+  check('configured preferred model wins when present in the catalog', default_model === 'darkc0de/XORTRON-RICO-v3', default_model);
+}
 
 // 9. cancelling mid-stream stops the completion instead of finishing it
 {
