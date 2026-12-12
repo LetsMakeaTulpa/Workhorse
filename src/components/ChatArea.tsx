@@ -67,6 +67,8 @@ interface ChatAreaProps {
   onFollowUp?: (question: string) => void;
   /** record whether an answer met the question — the one usefulness signal the app stores */
   onUsefulness?: (messageId: string, useful: boolean) => Promise<void>;
+  onUpdateMessage?: (messageId: string, content: string) => Promise<void>;
+  onDeleteMessage?: (messageId: string) => Promise<void>;
   /** what answered, when it was not the selected model — shown above the transcript, not only logged */
   modelNotice?: ModelNotice | null;
   onDismissModelNotice?: () => void;
@@ -111,6 +113,8 @@ export function ChatArea({
   onSaveResults,
   onFollowUp,
   onUsefulness,
+  onUpdateMessage,
+  onDeleteMessage,
   modelNotice,
   onDismissModelNotice,
 }: ChatAreaProps) {
@@ -146,6 +150,8 @@ export function ChatArea({
                   onSaveResults={onSaveResults}
                   onFollowUp={onFollowUp}
                   onUsefulness={onUsefulness ? (useful) => onUsefulness(msg.id, useful) : undefined}
+                  onUpdateMessage={onUpdateMessage}
+                  onDeleteMessage={onDeleteMessage}
                   onRunLane={onRunLane}
                   onUseDork={onUseDork}
                   focusedCitation={msg.id === newestAnswerId ? focusedCitation : undefined}

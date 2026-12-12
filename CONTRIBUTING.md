@@ -27,7 +27,7 @@ npm run smoke -- --live  # + read-only probes against the live Supabase project 
 
 Rules a change has to respect:
 
-- **Green means every check that ran passed, 0 failed** — 50 on a full install (46 that always run,
+- **Green means every check that ran passed, 0 failed** — 51 on a full install (47 that always run,
   plus 4 database checks). The script exits non-zero if anything fails; do not merge on a red run,
   and do not treat a red run as "probably the environment" without reading the log. Failing checks
   print the last 20 lines of their output.
@@ -62,7 +62,7 @@ Rules a change has to respect:
    Two Windows traps this helper exists to avoid: a literal `/tmp` is `C:\tmp` to Node but the OS
    temp directory to a native binary, and spawning `npx` goes through `cmd.exe`, which strips the
    quotes out of `--define` and turns the value into invalid JSON. Build with the esbuild that
-   ships with vite, under `node`, and import bundles by `file://` URL (`asUrl`).
+   ships with vite and import bundles by `file://` URL (`asUrl`).
 
    Stub the edges, not the logic: `globalThis.fetch` for the proxy, `localStorage` for reliability
    state, `WebSocket` on Node 20 (supabase-js constructs a realtime client at import).
@@ -208,8 +208,8 @@ Linux and macOS. There are exactly two patterns, and a new check should use one 
 writing a path of its own:
 
 - **`experiments/lib/build.mjs`** is the normal one. `tmpPath(name)` returns an absolute path in
-  `os.tmpdir()`, `bundle(entry, out, extra)` builds with the esbuild that ships with vite run under
-  `node`, `bundleSync` returns the child's result for tests that assert on a failure, `asUrl` turns a
+  `node_modules/.cache/fieldwork`, `bundle(entry, out, extra)` builds with the esbuild that ships
+  with vite (invoked through Node on Windows and directly elsewhere), `bundleSync` returns the child's result for tests that assert on a failure, `asUrl` turns a
   path into the `file://` URL that `import()` needs, and `installWebSocketStub` supplies the one
   member supabase-js touches at import on Node 20. Every suite that bundles real source uses these;
   `npm run engines:verify` does too.

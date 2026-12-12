@@ -111,7 +111,8 @@ const sourced = render({
 });
 check('render: an answer with a source is not badged', !/Unverified/.test(sourced));
 check('render: an answer with a source lists no gaps', !/No sources[^<]*gaps/i.test(sourced));
-check('render: the source control is named for searching, not answering', /Search only/.test(sourced) && !/Retry/.test(sourced));
+check('render: the source control is named for searching, not answering', /Search only/.test(sourced));
+check('render: every completed assistant message offers retry', /aria-label="Retry"/.test(sourced) || /title="Ask the model to answer this turn again"/.test(sourced));
 
 // 4b. a search-only run never rewrote the post, so the post says what the run changed and offers
 //     the one control that would rewrite it
@@ -177,9 +178,12 @@ check('render: a question is never badged', !/Unverified/.test(userTurn));
 const gapBadge = render({ message: { ...message(failed), search_results: [] }, query: 'site:tesla.com filetype:pdf investor deck' });
 check('render: the gap report is not double-labelled', /<strong>No sources\.<\/strong>/.test(gapBadge) && !/Unverified/.test(gapBadge));
 
-// 5. the user's own turn is never given buttons, even if it quotes the report
+// 5. every message can be edited, downloaded and deleted; user turns can also be retried
 const echoed = render({ message: message('**No sources.** what happened?', 'user'), query: 'q', onRetrySearch: () => {}, onRunLane: () => {} });
-check('render: a user message gets no buttons', !/Broader:/.test(echoed) && !/Run a lane/.test(echoed));
+check('render: a user message can be edited', /Edit/.test(echoed));
+check('render: a user message can be downloaded', /Download/.test(echoed));
+check('render: a user message can be shared and deleted', /Share/.test(echoed) && /Delete/.test(echoed));
+check('render: a user message can be retried', /Retry/.test(echoed));
 
 // 6. with no query there is nothing to broaden or run, so no buttons are offered
 const orphan = render({ message: message(failed), onRetrySearch: () => {}, onRunLane: () => {} });

@@ -178,6 +178,15 @@ export function SettingsModal({
                 service role can read or write. Set it from the Supabase dashboard (SQL editor) or the CLI — it is never
                 sent to the browser, and it can no longer be entered or read here.
               </p>
+              <a
+                href="https://featherless.ai/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1 text-[11px] text-accent transition-colors hover:text-accent-hover"
+              >
+                Manage your Featherless account and credits
+                <span aria-hidden="true">↗</span>
+              </a>
               {defaultModel && (
                 <p className="mt-1.5 text-[11px] text-text-muted">
                   Default model: <span className="font-mono text-text-secondary">{defaultModel}</span>

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Message, Source, type PromptReason } from '../types';
-import { Globe, ExternalLink, Search, Copy, Check, Share2, Bookmark, RotateCw, ArrowUpRight, ChevronDown, FileText, ShieldAlert, CalendarDays, X, BookOpen, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { Globe, ExternalLink, Search, Copy, Check, Share2, Bookmark, RotateCw, ArrowUpRight, ChevronDown, FileText, ShieldAlert, CalendarDays, X, BookOpen, ThumbsUp, ThumbsDown, Pencil, Trash2, Download } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { splitFollowUps } from '../lib/followUps';
@@ -120,6 +120,8 @@ interface MessageBubbleProps {
   onCitationFocus?: (id: string | null) => void;
   /** record whether this answer met the question; rejects when the verdict could not be stored */
   onUsefulness?: (useful: boolean) => Promise<void>;
+  onUpdateMessage?: (messageId: string, content: string) => Promise<void>;
+  onDeleteMessage?: (messageId: string) => Promise<void>;
 }
 
 /**
@@ -144,7 +146,7 @@ function leftOutReason(reason: PromptReason | null): string {
   return 'left out';
 }
 
-export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRetryTurn, onSaveResults, onFollowUp, onRunLane, onUseDork, rerun, onAnswerWithSources, onSearchRecent, retriedBy, focusedCitation, onCitationFocus, onUsefulness }: MessageBubbleProps) {
+export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRetryTurn, onSaveResults, onFollowUp, onRunLane, onUseDork, rerun, onAnswerWithSources, onSearchRecent, retriedBy, focusedCitation, onCitationFocus, onUsefulness, onUpdateMessage, onDeleteMessage }: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const [lanePickerOpen, setLanePickerOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -173,6 +175,10 @@ export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRe
   const [verdictState, setVerdictState] = useState<'idle' | 'saving' | 'failed'>('idle');
   /** the dork whose text is on the clipboard right now, so the press is confirmed where it was made */
   const [copiedDork, setCopiedDork] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editText, setEditText] = useState(message.content);
+  const [messageActionError, setMessageActionError] = useState('');
+  const [savingMessage, setSavingMessage] = useState(false);
 
   const results = message.search_results ?? [];
   // null, not false: a row nobody rated is not a row that missed
@@ -379,7 +385,7 @@ export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRe
   };
 
   const handleCopy = async () => {
-    const text = results.length > 0 ? `${query ?? message.content}\n\n${sourceText()}` : body;
+    const text = results.length > 0 ? `${body}\n\n${sourceText()}` : body;
     try {
       await navigator.clipboard.writeText(text);
       flash(setCopied);
@@ -389,7 +395,7 @@ export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRe
   };
 
   const handleShare = async () => {
-    const text = results.length > 0 ? `${results.length} sources for "${query ?? 'this search'}"\n\n${sourceText()}` : body;
+    const text = results.length > 0 ? `${body}\n\n${sourceText()}` : body;
     try {
       if (navigator.share) await navigator.share({ title: 'Fieldwork search', text });
       else await navigator.clipboard.writeText(text);
@@ -404,6 +410,31 @@ export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRe
     setSaveState('saving');
     const saved = await onSaveResults(query, results);
     setSaveState(saved > 0 ? 'saved' : 'known');
+  };
+
+  const saveMessageEdit = async () => {
+    const content = editText.trim();
+    if (!content || !onUpdateMessage || savingMessage) return;
+    setSavingMessage(true);
+    setMessageActionError('');
+    try {
+      await onUpdateMessage(message.id, content);
+      setEditing(false);
+    } catch (error) {
+      setMessageActionError(error instanceof Error ? error.message : 'Message could not be updated.');
+    } finally {
+      setSavingMessage(false);
+    }
+  };
+
+  const downloadMessage = () => {
+    const blob = new Blob([message.content], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `workhorse-message-${message.id.slice(0, 8)}.md`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -476,6 +507,21 @@ export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRe
               <span className="thinking-dot"></span>
               <span className="thinking-dot"></span>
               <span className="thinking-dot"></span>
+            </div>
+          ) : editing ? (
+            <div className="space-y-2">
+              <textarea
+                autoFocus
+                value={editText}
+                onChange={(event) => setEditText(event.target.value)}
+                rows={Math.min(12, Math.max(3, editText.split('\n').length))}
+                aria-label={`Edit ${isUser ? 'question' : 'answer'}`}
+                className="w-full resize-y rounded-lg border border-border-subtle bg-bg-deep px-3 py-2 text-sm leading-relaxed text-text-primary outline-none focus:border-accent/50"
+              />
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => void saveMessageEdit()} disabled={savingMessage || !editText.trim()} className="rounded-md bg-accent px-2.5 py-1 text-[10px] font-semibold text-bg-deep disabled:opacity-40">{savingMessage ? 'Saving…' : 'Save edit'}</button>
+                <button type="button" onClick={() => { setEditing(false); setEditText(message.content); setMessageActionError(''); }} className="rounded-md border border-border-subtle px-2.5 py-1 text-[10px] text-text-secondary hover:bg-bg-hover">Cancel</button>
+              </div>
             </div>
           ) : isUser ? (
             <p className="text-sm whitespace-pre-wrap">{message.content}</p>
@@ -654,7 +700,6 @@ export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRe
             )}
             <div className="mt-1.5 flex flex-wrap items-center gap-1 border-t border-border-subtle/70 pt-1.5">
               <ActionButton icon={copied ? Check : Copy} label={copied ? 'Copied' : 'Copy'} onClick={handleCopy} active={copied} />
-              <ActionButton icon={shared ? Check : Share2} label={shared ? 'Shared' : 'Share'} onClick={handleShare} active={shared} />
               <ActionButton
                 icon={Bookmark}
                 label={saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : saveState === 'known' ? 'In findings' : 'Save'}
@@ -671,6 +716,37 @@ export function MessageBubble({ message, isStreaming, query, onRetrySearch, onRe
               />
             </div>
           </section>
+        )}
+
+        {!isStreaming && (
+          <div className={`mt-2 flex w-full flex-wrap items-center gap-1 ${isUser ? 'justify-end' : ''}`}>
+            <ActionButton icon={Pencil} label="Edit" onClick={() => { setEditText(message.content); setEditing(true); setMessageActionError(''); }} title="Edit this message" />
+            <ActionButton icon={Download} label="Download" onClick={downloadMessage} title="Download this message as Markdown" />
+            <ActionButton icon={shared ? Check : Share2} label={shared ? 'Shared' : 'Share'} onClick={handleShare} active={shared} />
+            {(isUser || !unanswered) && (
+              <ActionButton
+                icon={RotateCw}
+                label="Retry"
+                onClick={() => {
+                  const retryQuery = isUser ? message.content : query;
+                  if (retryQuery) onRetryTurn?.(retryQuery, { reuseSources: !isUser && results.length > 0, messageId: message.id });
+                }}
+                title="Ask the model to answer this turn again"
+                disabled={!onRetryTurn || (!isUser && !query)}
+              />
+            )}
+            <ActionButton
+              icon={Trash2}
+              label="Delete"
+              onClick={() => {
+                if (!onDeleteMessage || !window.confirm('Delete this message? This cannot be undone.')) return;
+                void onDeleteMessage(message.id).catch((error: unknown) => setMessageActionError(error instanceof Error ? error.message : 'Message could not be deleted.'));
+              }}
+              title="Delete this message"
+              disabled={!onDeleteMessage}
+            />
+            {messageActionError && <span role="alert" className="text-[10px] text-error">{messageActionError}</span>}
+          </div>
         )}
 
         {/* Relevance and usefulness are different questions, and only the first one was ever

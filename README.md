@@ -109,6 +109,12 @@ npm run dev        # plain vite on localhost
 npm run build      # tsc + vite build
 ```
 
+The chat keeps its archive in your signed-in Supabase account. Use the download control in the
+header to export the current conversation and its messages as JSON; each individual message can
+also be edited, retried, shared, deleted, or downloaded as Markdown. The Media Studio in the header
+does image tone adjustments and video clip trimming locally in your browser. Those media files are
+not uploaded to Supabase or sent to Featherless.
+
 ## Preview in the cloud sandbox
 
 `npm run dev:preview` exists because a sandbox restore reliably breaks the preview in three

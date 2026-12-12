@@ -31,23 +31,30 @@ export const tmpPath = (name = '') => {
   return full;
 };
 
-/** The esbuild binary that came with vite; run it under node so no shell is involved. */
+/** The esbuild CLI that came with vite. */
 export const ESBUILD = fileURLToPath(new URL('../../node_modules/esbuild/bin/esbuild', import.meta.url));
+
+const runEsbuild = (args, options) =>
+  process.platform === 'win32'
+    ? execFileSync(process.execPath, [ESBUILD, ...args], options)
+    : execFileSync(ESBUILD, args, options);
 
 /** Build one entry point to `out`. Throws with the child's stderr rather than an ENOENT. */
 export function bundle(entry, out, extra = []) {
   mkdirSync(dirname(out), { recursive: true });
-  const args = [ESBUILD, entry, '--bundle', '--format=esm', `--outfile=${out}`, '--log-level=error', ...extra];
-  execFileSync(process.execPath, args, { stdio: 'inherit' });
+  const args = [entry, '--bundle', '--format=esm', `--outfile=${out}`, '--log-level=error', ...extra];
+  runEsbuild(args, { stdio: 'inherit' });
   return out;
 }
 
 /** Build synchronously and capture the result, for suites that assert on a failure. */
 export function bundleSync(entry, out, extra = []) {
   mkdirSync(dirname(out), { recursive: true });
-  return spawnSync(process.execPath, [ESBUILD, entry, '--bundle', '--format=esm', `--outfile=${out}`, '--log-level=error', ...extra], {
-    encoding: 'utf8',
-  });
+  const args = [entry, '--bundle', '--format=esm', `--outfile=${out}`, '--log-level=error', ...extra];
+  if (process.platform === 'win32') {
+    return spawnSync(process.execPath, [ESBUILD, ...args], { encoding: 'utf8' });
+  }
+  return spawnSync(ESBUILD, args, { encoding: 'utf8' });
 }
 
 /** Import a built file by URL, which is what Windows needs for a bare C:/ path. */

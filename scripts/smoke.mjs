@@ -196,6 +196,7 @@ run('key importer', process.execPath, [
 
 // ── 4b–4f. the search UI's own logic ─────────────────────────────────────────
 nodeTest('engine status strip', 'experiments/engine-status-ui.test.mjs');
+nodeTest('model personality theme', 'experiments/model-personality.test.mjs');
 nodeTest('fusion intent weighting', 'experiments/fusion-intent.test.mjs');
 nodeTest('follow-up parsing', 'experiments/followups.test.mjs');
 // the ledger is lifted out of the answer and drawn as a table: a parser drift either loses rows or

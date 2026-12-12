@@ -24,6 +24,20 @@ body {
   background-attachment: fixed;
 }
 
+.model-themed {
+  --model-accent: #c9ced4;
+  --model-glow: rgba(201, 206, 212, 0.15);
+}
+
+.model-chat-frame {
+  box-shadow: inset 0 0 52px color-mix(in srgb, var(--model-accent) 4%, transparent);
+  transition: box-shadow 240ms ease, border-color 240ms ease;
+}
+
+.model-themed .glow-accent {
+  box-shadow: 0 0 12px var(--model-glow);
+}
+
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;

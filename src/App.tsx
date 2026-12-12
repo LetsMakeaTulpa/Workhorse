@@ -24,12 +24,14 @@ import { SettingsModal } from './components/SettingsModal';
 import { PresetSelector } from './components/PresetSelector';
 import { AuthScreen } from './components/AuthScreen';
 import type { Session } from '@supabase/supabase-js';
-import { Menu, Settings, Search, Compass, PanelRightClose, PanelRight, Activity, Globe, Shield, Radar, LogOut, Loader2 } from 'lucide-react';
+import { Menu, Settings, Search, Compass, PanelRightClose, PanelRight, Activity, Globe, Shield, Radar, LogOut, Loader2, Download, Image as ImageIcon } from 'lucide-react';
 import { decideAfterSearch, STOPPED_SEARCH_NOTE, SUPERSEDED_SEARCH_NOTE } from './lib/turnDecision';
 import { reuseForRetry } from './lib/reuseSources';
 import { insertRowTolerant, noteDroppedColumns, retryLinkFor, updateRowTolerant } from './lib/messageInsert';
 import { runToolSearch as executeToolSearch } from './lib/toolSearch';
 import type { RunRecord } from './lib/runRecord';
+import { modelPersonality } from './lib/modelPersonality';
+import { MediaStudio } from './components/MediaStudio';
 
 const DEFAULT_MODEL = 'xortron/RESTRICTED-RESEARCH-MODEL';
 
@@ -76,6 +78,7 @@ export default function App() {
   const [citationFocus, setCitationFocus] = useState<string | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [showMediaStudio, setShowMediaStudio] = useState(false);
   const [presets, setPresets] = useState<ResearchPreset[]>([]);
   const [selectedPreset, setSelectedPreset] = useState<string>('general');
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
@@ -217,6 +220,25 @@ export default function App() {
     return conv;
   };
 
+  const handleSelectModel = (model: string) => {
+    setSelectedModel(model);
+    if (!currentConversation || currentConversation.model === model) return;
+
+    const updatedAt = new Date().toISOString();
+    setConversations((items) => items.map((conversation) =>
+      conversation.id === currentConversation.id
+        ? { ...conversation, model, updated_at: updatedAt }
+        : conversation,
+    ));
+    void supabase
+      .from('conversations')
+      .update({ model, updated_at: updatedAt })
+      .eq('id', currentConversation.id)
+      .then(({ error }) => {
+        if (error) console.error('Could not save conversation model:', error.message);
+      });
+  };
+
   const handleNewChat = () => {
     setCurrentConversation(null);
     setMessages([]);
@@ -229,9 +251,43 @@ export default function App() {
   const handleSelectConversation = (conv: Conversation) => setCurrentConversation(conv);
 
   const handleDeleteConversation = async (id: string) => {
-    await supabase.from('conversations').delete().eq('id', id);
+    const { error } = await supabase.from('conversations').delete().eq('id', id);
+    if (error) {
+      console.error('Could not delete conversation:', error.message);
+      return;
+    }
     setConversations((prev) => prev.filter((c) => c.id !== id));
     if (currentConversation?.id === id) handleNewChat();
+  };
+
+  const handleUpdateMessage = async (messageId: string, content: string) => {
+    const previous = messages.find((message) => message.id === messageId)?.content;
+    if (previous === undefined) throw new Error('This message is no longer in the conversation.');
+    const { error } = await supabase.from('messages').update({ content }).eq('id', messageId);
+    if (error) throw new Error(error.message);
+    setMessages((items) => items.map((message) => message.id === messageId ? { ...message, content } : message));
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    const { error } = await supabase.from('messages').delete().eq('id', messageId);
+    if (error) throw new Error(error.message);
+    setMessages((items) => items.filter((message) => message.id !== messageId));
+    persistedIds.current.delete(messageId);
+  };
+
+  const handleDownloadArchive = () => {
+    const archive = {
+      app: 'Workhorse',
+      exported_at: new Date().toISOString(),
+      conversation: currentConversation,
+      messages,
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(currentConversation?.title || 'workhorse-chat').replace(/[^a-z0-9-_]+/gi, '-').slice(0, 60)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const closeActivity = (row: ActivityLog, description: string) => {
@@ -1045,9 +1101,10 @@ export default function App() {
   // read while rendering: saving a variant in Settings closes the modal, that re-renders this, and
   // the composer then names the prompt the next turn is going to send
   const promptStatus = describePromptVariant(readPromptVariant(session.user?.id));
+  const personality = modelPersonality(selectedModel);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-bg-base">
+    <div className="model-themed flex h-screen overflow-hidden bg-bg-base" style={{ '--model-accent': personality.accent, '--model-glow': personality.glow } as React.CSSProperties}>
       {showSidebar && (
         <Sidebar
           conversations={conversations}
@@ -1077,6 +1134,9 @@ export default function App() {
               </div>
               <span className="text-base font-semibold text-text-primary tracking-tight">Fieldwork</span>
               <span className="hidden md:inline text-xs text-text-muted ml-1">Research Intelligence</span>
+              <span className="hidden items-center rounded-full border px-2 py-1 text-[10px] sm:inline-flex" style={{ color: personality.accent, borderColor: `${personality.accent}40`, backgroundColor: `${personality.accent}12` }}>
+                {personality.label}
+              </span>
             </div>
           </div>
 
@@ -1089,7 +1149,7 @@ export default function App() {
             <ModelSelector
               models={models}
               selectedModel={selectedModel}
-              onSelectModel={setSelectedModel}
+              onSelectModel={handleSelectModel}
             />
             <button
               onClick={() => setSearchEnabled(!searchEnabled)}
@@ -1114,6 +1174,23 @@ export default function App() {
               {showSearchPanel ? <PanelRightClose size={18} /> : <PanelRight size={18} />}
             </button>
             <button
+              onClick={handleDownloadArchive}
+              disabled={messages.length === 0}
+              title="Download this conversation archive as JSON"
+              aria-label="Download conversation archive"
+              className="rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary disabled:opacity-30"
+            >
+              <Download size={17} />
+            </button>
+            <button
+              onClick={() => setShowMediaStudio(true)}
+              title="Open local image and video editor"
+              aria-label="Open media studio"
+              className="rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
+            >
+              <ImageIcon size={17} />
+            </button>
+            <button
               onClick={() => setShowSettings(true)}
               className="rounded-lg p-1.5 text-text-secondary hover:bg-bg-hover hover:text-text-primary transition-colors"
             >
@@ -1131,7 +1208,7 @@ export default function App() {
 
         {/* The work sits in one inset window: a panel of page, not a full-bleed control room. */}
         <div className="flex flex-1 gap-2 overflow-hidden px-2 pb-2">
-          <div className="flex min-w-0 flex-1 overflow-hidden rounded-xl border border-border-subtle bg-bg-surface/40">
+          <div className="model-chat-frame flex min-w-0 flex-1 overflow-hidden rounded-xl border border-border-subtle bg-bg-surface/40">
             <ChatArea
               messages={messages}
               isStreaming={isStreaming}
@@ -1173,6 +1250,8 @@ export default function App() {
               onSaveResults={handleSaveResults}
               onFollowUp={handleSendMessage}
               onUsefulness={handleUsefulness}
+              onUpdateMessage={handleUpdateMessage}
+              onDeleteMessage={handleDeleteMessage}
               modelNotice={modelNotice}
               onDismissModelNotice={() => setModelNotice(null)}
             />
@@ -1271,6 +1350,7 @@ export default function App() {
           }}
         />
       )}
+      {showMediaStudio && <MediaStudio onClose={() => setShowMediaStudio(false)} />}
     </div>
   );
 }
