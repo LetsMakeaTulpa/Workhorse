@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Fieldwork</string>
+    <string name="app_subtitle">Research Intelligence Workstation</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="new_investigation">New investigation</string>
+    <string name="composer_placeholder">Ask, verify, or run an OSINT sweep…</string>
+    <string name="search_stop">Stop</string>
+    <string name="search_send">Investigate</string>
+    <string name="cd_open_menu">Open navigation drawer</string>
+    <string name="cd_open_panel">Open investigation panel</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_attach_file">Attach text or code file</string>
+    <string name="cd_dork_playbooks">Open OSINT dork playbooks</string>
+    <string name="cd_engine_picker">Configure search engines</string>
+    <string name="cd_settings">Open workstation settings</string>
+    <string name="cd_pin_finding">Pin source to findings</string>
+    <string name="cd_open_external">Open URL in browser</string>
+    <string name="cd_delete_thread">Delete thread</string>
+    <string name="cd_useful_yes">Mark helpful</string>
+    <string name="cd_useful_no">Mark unhelpful</string>
+</resources>

@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A user-scoped research investigation thread.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Conversation title" },
+        "model": { "type": "string", "description": "Active Gemini model ID" },
+        "preset": { "type": "string", "description": "Research preset name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["title", "model", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "An individual user prompt or research answer inside a conversation.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "description": "Parent conversation ID" },
+        "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "content": { "type": "string", "description": "Markdown message content" },
+        "model": { "type": "string", "description": "Model ID used to generate response" },
+        "searchEnabled": { "type": "boolean", "description": "Whether search ran on this turn" },
+        "searchResults": { "type": "array", "description": "Attached ranked source summaries" },
+        "queriesUsed": { "type": "array", "description": "Compiled queries sent to engines" },
+        "toolSearches": { "type": "array", "description": "Follow-up tool queries issued by model" },
+        "toolSearchYields": { "type": "object", "description": "Yield records keyed by follow-up query" },
+        "gaps": { "type": "object", "description": "Empty-result gap report payload" },
+        "retryOf": { "type": "string", "description": "Prior aborted/superseded message ID retried by this message" },
+        "systemPrompt": { "type": "string", "description": "Custom prompt variant used when not default" },
+        "useful": { "type": "boolean", "description": "User usefulness rating" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" }
+      },
+      "required": ["conversationId", "role", "content", "searchEnabled", "createdAt"]
+    },
+    "SourceRecord": {
+      "title": "SourceRecord",
+      "description": "Persisted source metadata retrieved during search.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "messageId": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "provider": { "type": "string" },
+        "originalQuery": { "type": "string" },
+        "relevanceScore": { "type": "number" },
+        "citationId": { "type": "string" },
+        "publicationDate": { "type": "string" },
+        "snippet": { "type": "string" },
+        "extractionStatus": { "type": "string", "enum": ["pending", "extracted", "failed", "analyzed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "title", "url", "provider", "extractionStatus", "createdAt"]
+    },
+    "Finding": {
+      "title": "Finding",
+      "description": "User-saved research finding.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "messageId": { "type": "string" },
+        "query": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "snippet": { "type": "string" },
+        "sourceEngine": { "type": "string" },
+        "status": { "type": "string", "enum": ["saved", "shared", "discarded"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["query", "title", "url", "sourceEngine", "status", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Research activity step recorded for the investigation panel.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "activityType": { "type": "string", "enum": ["search", "analyze", "synthesize", "plan", "followup", "compile", "rank", "deduplicate"] },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["running", "completed", "failed"] },
+        "details": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "activityType", "description", "status", "createdAt"]
+    },
+    "SearchRun": {
+      "title": "SearchRun",
+      "description": "Per-lane URL lists for a search run.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "messageId": { "type": "string" },
+        "query": { "type": "string" },
+        "kind": { "type": "string", "enum": ["search", "dork"] },
+        "engines": { "type": "array" },
+        "queries": { "type": "array" },
+        "lanes": { "type": "array" },
+        "lanesHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "query", "kind", "engines", "queries", "lanes", "lanesHash", "createdAt"]
+    },
+    "EngineKey": {
+      "title": "EngineKey",
+      "description": "User-supplied search provider API key or instance URL.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "secretValue": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "secretValue", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-owned research conversations"
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages inside a user-owned conversation"
+    },
+    "/users/{userId}/sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/SourceRecord" },
+      "description": "Retrieved source metadata owned by user"
+    },
+    "/users/{userId}/findings/{findingId}": {
+      "schema": { "$ref": "#/entities/Finding" },
+      "description": "Saved findings owned by user"
+    },
+    "/users/{userId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Investigation panel activity trail owned by user"
+    },
+    "/users/{userId}/search_runs/{runId}": {
+      "schema": { "$ref": "#/entities/SearchRun" },
+      "description": "Search run lane records owned by user"
+    },
+    "/users/{userId}/engine_keys/{keyName}": {
+      "schema": { "$ref": "#/entities/EngineKey" },
+      "description": "Per-user provider API keys and endpoints"
+    }
+  }
+}

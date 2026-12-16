@@ -1,0 +1,241 @@
+package com.example.domain
+
+import com.example.model.PresetConfig
+import com.example.model.ResearchPreset
+
+object ResearchPresets {
+
+    val ALL: List<ResearchPreset> = listOf(
+        ResearchPreset(
+            id = "general",
+            label = "General",
+            category = "General",
+            description = "Balanced general-purpose research across open web, academic, and community engines",
+            config = PresetConfig(
+                engines = EngineCatalog.DEFAULT_ENGINES,
+                maxIterations = 2,
+                maxResults = 6,
+                evidenceRequired = false,
+                useDorks = false,
+            ),
+        ),
+        ResearchPreset(
+            id = "deep",
+            label = "Deep",
+            category = "General",
+            description = "Multi-pass deep investigation with iterative refinement and evidence verification",
+            config = PresetConfig(
+                engines = listOf("duckduckgo", "brave", "wikipedia", "arxiv", "semanticscholar", "github", "reddit", "hn"),
+                maxIterations = 3,
+                maxResults = 8,
+                evidenceRequired = true,
+                useDorks = true,
+                deepResearchDefault = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "historical",
+            label = "Historical",
+            category = "General",
+            description = "Historical and archival research emphasizing primary sources and Wayback captures",
+            config = PresetConfig(
+                engines = listOf("archiveorg", "wayback", "wikipedia", "openlibrary", "duckduckgo", "arxiv"),
+                maxIterations = 3,
+                maxResults = 6,
+                evidenceRequired = true,
+                useDorks = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "academic",
+            label = "Academic",
+            category = "General",
+            description = "Peer-reviewed literature, PubMed, Semantic Scholar, DOAJ, OpenAlex, and arXiv",
+            config = PresetConfig(
+                engines = listOf("arxiv", "semanticscholar", "pubmed", "doaj", "openalex", "crossref", "europepmc", "wikipedia"),
+                maxIterations = 2,
+                maxResults = 8,
+                evidenceRequired = true,
+                useDorks = false,
+            ),
+        ),
+        ResearchPreset(
+            id = "technical",
+            label = "Technical",
+            category = "General",
+            description = "Software engineering, CVEs, GitHub repos, Stack Overflow, Lobsters, and HN",
+            config = PresetConfig(
+                engines = listOf("github", "stackexchange", "hn", "lobsters", "reddit", "duckduckgo", "arxiv"),
+                maxIterations = 2,
+                maxResults = 6,
+                evidenceRequired = false,
+                useDorks = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "fact-check",
+            label = "Fact-Check",
+            category = "Verification",
+            description = "Cross-source verification with contradiction hunting and fallacy auditing",
+            config = PresetConfig(
+                engines = listOf("duckduckgo", "brave", "wikipedia", "gdelt", "pubmed", "semanticscholar", "crossref"),
+                maxIterations = 3,
+                maxResults = 6,
+                evidenceRequired = true,
+                useDorks = true,
+                contradictionHunt = true,
+                deepResearchDefault = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "source-tracing",
+            label = "Source Tracing",
+            category = "Verification",
+            description = "Trace quotes, numbers, and claims back to primary publications and archives",
+            config = PresetConfig(
+                engines = listOf("duckduckgo", "wayback", "archiveorg", "crossref", "wikipedia", "arxiv"),
+                maxIterations = 3,
+                maxResults = 6,
+                evidenceRequired = true,
+                useDorks = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "timeline",
+            label = "Timeline",
+            category = "Verification",
+            description = "Reconstruct chronological timelines across dated news, releases, and papers",
+            config = PresetConfig(
+                engines = listOf("gdelt", "wayback", "duckduckgo", "wikipedia", "hn", "reddit"),
+                maxIterations = 3,
+                maxResults = 6,
+                evidenceRequired = true,
+                useDorks = false,
+            ),
+        ),
+        ResearchPreset(
+            id = "evidence-dossier",
+            label = "Evidence Dossier",
+            category = "Verification",
+            description = "Structured multi-pass evidence dossier across open, academic, and community sources",
+            config = PresetConfig(
+                engines = listOf("duckduckgo", "brave", "wikipedia", "arxiv", "semanticscholar", "github", "reddit", "gdelt"),
+                maxIterations = 3,
+                maxResults = 8,
+                evidenceRequired = true,
+                useDorks = true,
+                contradictionHunt = true,
+                deepResearchDefault = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "explain",
+            label = "Explain",
+            category = "Analytical",
+            description = "In-depth technical or conceptual synthesis grounded in clear primary sources",
+            config = PresetConfig(
+                engines = listOf("duckduckgo", "wikipedia", "arxiv", "semanticscholar", "github", "stackexchange"),
+                maxIterations = 2,
+                maxResults = 6,
+                evidenceRequired = false,
+                useDorks = false,
+            ),
+        ),
+        ResearchPreset(
+            id = "map-relationships",
+            label = "Map Entities",
+            category = "Analytical",
+            description = "Map entity, organizational, and infrastructure relationships via Wikidata & OSINT",
+            config = PresetConfig(
+                engines = listOf("wikidata", "duckduckgo", "wikipedia", "crtsh", "openalex", "reddit"),
+                maxIterations = 3,
+                maxResults = 6,
+                evidenceRequired = true,
+                useDorks = false,
+            ),
+        ),
+        ResearchPreset(
+            id = "research-gaps",
+            label = "Research Gaps",
+            category = "Analytical",
+            description = "Identify open questions, unresolved disagreements, and literature gaps",
+            config = PresetConfig(
+                engines = listOf("arxiv", "semanticscholar", "pubmed", "doaj", "openalex", "wikipedia"),
+                maxIterations = 3,
+                maxResults = 7,
+                evidenceRequired = true,
+                useDorks = true,
+                deepResearchDefault = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "osint-recon",
+            label = "OSINT Recon",
+            category = "OSINT & Infra",
+            description = "Subdomain CT logs, Wayback snapshots, code leaks, Mastodon/Reddit chatter, and dorks",
+            config = PresetConfig(
+                engines = listOf("crtsh", "wayback", "github", "duckduckgo", "brave", "mastodon", "reddit", "shodan", "urlscan"),
+                maxIterations = 3,
+                maxResults = 7,
+                evidenceRequired = true,
+                useDorks = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "uncensored",
+            label = "Uncensored Lab",
+            category = "Analytical",
+            description = "Broad open-web + federated community search paired with custom BYOK endpoints",
+            config = PresetConfig(
+                engines = listOf("duckduckgo", "brave", "lemmy", "mastodon", "reddit", "hn", "lobsters", "searxng", "ahmia"),
+                maxIterations = 2,
+                maxResults = 7,
+                evidenceRequired = false,
+                useDorks = true,
+                uncensoredRecommended = true,
+            ),
+        ),
+        ResearchPreset(
+            id = "dark",
+            label = "Dark Index",
+            category = "Legacy",
+            description = "Tor onion service research via Ahmia plus clearnet corroboration",
+            config = PresetConfig(
+                engines = listOf("ahmia", "duckduckgo", "brave"),
+                maxIterations = 2,
+                maxResults = 5,
+                useDorks = true,
+            ),
+            legacy = true,
+        ),
+        ResearchPreset(
+            id = "deep-legacy",
+            label = "Deep Legacy",
+            category = "Legacy",
+            description = "Extended legacy Fieldwork sweep with wide per-engine pools",
+            config = PresetConfig(
+                engines = listOf("duckduckgo", "brave", "wikipedia", "arxiv", "github"),
+                maxIterations = 3,
+                maxResults = 10,
+                useDorks = true,
+            ),
+            legacy = true,
+        ),
+        ResearchPreset(
+            id = "shodan-web",
+            label = "Shodan + Web",
+            category = "Legacy",
+            description = "Host/port telemetry combined with clearnet verification",
+            config = PresetConfig(
+                engines = listOf("shodan", "crtsh", "duckduckgo", "brave"),
+                maxIterations = 2,
+                maxResults = 6,
+                useDorks = true,
+            ),
+            legacy = true,
+        ),
+    )
+
+    fun find(id: String?): ResearchPreset =
+        ALL.firstOrNull { it.id == id } ?: ALL.first()
+}

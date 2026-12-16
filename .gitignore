@@ -1,29 +1,36 @@
-node_modules/
-dist/
-*.tsbuildinfo
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.dex
 
-# secrets: key dumps and the env file the importer writes
-keys.txt
+# Files for the ART/Dalvik VM
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+
+# Gradle files
+.gradle/
+build/
+app/build/
+
+# Local configuration file
+local.properties
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+
+# Firebase CLI debug logs
+*-debug.log
+firebase-debug.log
+firestore-debug.log
+
+# Secrets / env files
 keys*.txt
-.env.functions
-*.report.txt
-
-# dev-server runtime state (scripts/dev-preview.sh)
-.preview-host
-.vite.pid
-
-# the export archive handed out for offline reading: regenerate, do not commit
-fieldwork-project.zip
-
-# local screenshots taken while checking the UI
-artifacts/
-
-# Supabase CLI cache
-supabase/.temp/
-
-# local credentials: never commit these. Vite loads .env, .env.local, .env.<mode> and
-# .env.<mode>.local, so one pattern covers every file that could hold a key; .env.example stays
-# committable because an example with placeholders is the one env file worth sharing
 .env
 .env.*
 !.env.example
