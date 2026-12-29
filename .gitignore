@@ -1,3 +1,8 @@
+node_modules/
+.next/
+dist/
+build/
+*.log
 # Built application files
 *.apk
 *.ap_
