@@ -1,0 +1,8 @@
+{
+  "name": "Fieldwork",
+  "description": "Research Intelligence Workstation: multi-engine web search fan-out, RRF + agreement + relevance fusion ranking, dork playbooks, Gemini synthesis with citation grounding & claim ledger audits, and investigation workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

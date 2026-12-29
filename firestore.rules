@@ -1,0 +1,213 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidConversation(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.model is string && data.model.size() >= 1 && data.model.size() <= 120 &&
+             (!('preset' in data) || (data.preset is string && data.preset.size() <= 80));
+    }
+
+    function isValidMessage(data, conversationId) {
+      return data.conversationId is string && data.conversationId == conversationId &&
+             data.role is string && data.role in ['user', 'assistant', 'system'] &&
+             data.content is string && data.content.size() <= 120000 &&
+             data.searchEnabled is bool &&
+             (!('model' in data) || (data.model is string && data.model.size() <= 120)) &&
+             (!('searchResults' in data) || (data.searchResults is list && data.searchResults.size() <= 60)) &&
+             (!('queriesUsed' in data) || (data.queriesUsed is list && data.queriesUsed.size() <= 30)) &&
+             (!('toolSearches' in data) || (data.toolSearches is list && data.toolSearches.size() <= 15)) &&
+             (!('toolSearchYields' in data) || data.toolSearchYields is map) &&
+             (!('gaps' in data) || data.gaps is map) &&
+             (!('retryOf' in data) || (data.retryOf is string && data.retryOf.size() <= 128)) &&
+             (!('systemPrompt' in data) || (data.systemPrompt is string && data.systemPrompt.size() <= 25000)) &&
+             (!('useful' in data) || data.useful is bool);
+    }
+
+    function isValidSource(data) {
+      return data.conversationId is string && data.conversationId.size() >= 1 && data.conversationId.size() <= 128 &&
+             data.title is string && data.title.size() <= 500 &&
+             data.url is string && data.url.size() <= 2048 &&
+             data.provider is string && data.provider.size() <= 80 &&
+             data.extractionStatus is string && data.extractionStatus in ['pending', 'extracted', 'failed', 'analyzed'] &&
+             (!('messageId' in data) || (data.messageId is string && data.messageId.size() <= 128)) &&
+             (!('originalQuery' in data) || (data.originalQuery is string && data.originalQuery.size() <= 1000)) &&
+             (!('relevanceScore' in data) || data.relevanceScore is number) &&
+             (!('citationId' in data) || (data.citationId is string && data.citationId.size() <= 24)) &&
+             (!('publicationDate' in data) || (data.publicationDate is string && data.publicationDate.size() <= 40)) &&
+             (!('snippet' in data) || (data.snippet is string && data.snippet.size() <= 2000));
+    }
+
+    function isValidFinding(data) {
+      return data.query is string && data.query.size() <= 1000 &&
+             data.title is string && data.title.size() <= 500 &&
+             data.url is string && data.url.size() <= 2048 &&
+             data.sourceEngine is string && data.sourceEngine.size() <= 80 &&
+             data.status is string && data.status in ['saved', 'shared', 'discarded'] &&
+             (!('conversationId' in data) || (data.conversationId is string && data.conversationId.size() <= 128)) &&
+             (!('messageId' in data) || (data.messageId is string && data.messageId.size() <= 128)) &&
+             (!('snippet' in data) || (data.snippet is string && data.snippet.size() <= 2000));
+    }
+
+    function isValidActivityLog(data) {
+      return data.conversationId is string && data.conversationId.size() >= 1 && data.conversationId.size() <= 128 &&
+             data.activityType is string && data.activityType in ['search', 'analyze', 'synthesize', 'plan', 'followup', 'compile', 'rank', 'deduplicate'] &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.status is string && data.status in ['running', 'completed', 'failed'] &&
+             (!('details' in data) || data.details is map);
+    }
+
+    function isValidSearchRun(data) {
+      return data.conversationId is string && data.conversationId.size() >= 1 && data.conversationId.size() <= 128 &&
+             data.query is string && data.query.size() <= 1000 &&
+             data.kind is string && data.kind in ['search', 'dork'] &&
+             data.engines is list && data.engines.size() <= 40 &&
+             data.queries is list && data.queries.size() <= 40 &&
+             data.lanes is list && data.lanes.size() <= 100 &&
+             data.lanesHash is string && data.lanesHash.size() <= 64 &&
+             (!('messageId' in data) || (data.messageId is string && data.messageId.size() <= 128));
+    }
+
+    function isValidEngineKey(data, keyName) {
+      return data.name is string && data.name == keyName &&
+             data.name.size() >= 1 && data.name.size() <= 64 &&
+             data.secretValue is string && data.secretValue.size() >= 8 && data.secretValue.size() <= 2048;
+    }
+
+    match /users/{userId} {
+      allow get, list: if false;
+
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(conversationId) &&
+                         incoming().keys().hasAll(['title', 'model', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'model', 'preset', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidConversation(incoming());
+        allow update: if isOwner(userId) && isValidId(conversationId) &&
+                         isValidConversation(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'model', 'preset', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(conversationId);
+          allow create: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId) &&
+                           incoming().keys().hasAll(['conversationId', 'role', 'content', 'searchEnabled', 'createdAt']) &&
+                           incoming().keys().hasOnly(['conversationId', 'role', 'content', 'model', 'searchEnabled', 'searchResults', 'queriesUsed', 'toolSearches', 'toolSearchYields', 'gaps', 'retryOf', 'systemPrompt', 'useful', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           isValidMessage(incoming(), conversationId);
+          allow update: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId) &&
+                           isValidMessage(incoming(), conversationId) &&
+                           incoming().conversationId == existing().conversationId &&
+                           incoming().createdAt == existing().createdAt &&
+                           (
+                             incoming().diff(existing()).affectedKeys().hasOnly(['useful']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['content', 'model', 'searchEnabled', 'searchResults', 'queriesUsed', 'toolSearches', 'toolSearchYields', 'gaps'])
+                           );
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      match /sources/{sourceId} {
+        allow get: if isOwner(userId) && isValidId(sourceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sourceId) &&
+                         incoming().keys().hasAll(['conversationId', 'title', 'url', 'provider', 'extractionStatus', 'createdAt']) &&
+                         incoming().keys().hasOnly(['conversationId', 'messageId', 'title', 'url', 'provider', 'originalQuery', 'relevanceScore', 'citationId', 'publicationDate', 'snippet', 'extractionStatus', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidSource(incoming());
+        allow update: if isOwner(userId) && isValidId(sourceId) &&
+                         isValidSource(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['extractionStatus', 'snippet', 'citationId', 'relevanceScore']);
+        allow delete: if isOwner(userId) && isValidId(sourceId);
+      }
+
+      match /findings/{findingId} {
+        allow get: if isOwner(userId) && isValidId(findingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(findingId) &&
+                         incoming().keys().hasAll(['query', 'title', 'url', 'sourceEngine', 'status', 'createdAt']) &&
+                         incoming().keys().hasOnly(['conversationId', 'messageId', 'query', 'title', 'url', 'snippet', 'sourceEngine', 'status', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidFinding(incoming());
+        allow update: if isOwner(userId) && isValidId(findingId) &&
+                         isValidFinding(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'snippet', 'title']);
+        allow delete: if isOwner(userId) && isValidId(findingId);
+      }
+
+      match /activity_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+                         incoming().keys().hasAll(['conversationId', 'activityType', 'description', 'status', 'createdAt']) &&
+                         incoming().keys().hasOnly(['conversationId', 'activityType', 'description', 'status', 'details', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidActivityLog(incoming());
+        allow update: if isOwner(userId) && isValidId(logId) &&
+                         isValidActivityLog(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description', 'details']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /search_runs/{runId} {
+        allow get: if isOwner(userId) && isValidId(runId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(runId) &&
+                         incoming().keys().hasAll(['conversationId', 'query', 'kind', 'engines', 'queries', 'lanes', 'lanesHash', 'createdAt']) &&
+                         incoming().keys().hasOnly(['conversationId', 'messageId', 'query', 'kind', 'engines', 'queries', 'lanes', 'lanesHash', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidSearchRun(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(runId);
+      }
+
+      match /engine_keys/{keyName} {
+        allow get: if isOwner(userId) && isValidId(keyName);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(keyName) &&
+                         incoming().keys().hasAll(['name', 'secretValue', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'secretValue', 'updatedAt']) &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidEngineKey(incoming(), keyName);
+        allow update: if isOwner(userId) && isValidId(keyName) &&
+                         isValidEngineKey(incoming(), keyName) &&
+                         incoming().name == existing().name &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['secretValue', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(keyName);
+      }
+    }
+  }
+}

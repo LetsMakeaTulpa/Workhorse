@@ -3,3 +3,39 @@ node_modules/
 dist/
 build/
 *.log
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Files for the ART/Dalvik VM
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+
+# Gradle files
+.gradle/
+build/
+app/build/
+
+# Local configuration file
+local.properties
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+
+# Firebase CLI debug logs
+*-debug.log
+firebase-debug.log
+firestore-debug.log
+
+# Secrets / env files
+keys*.txt
+.env
+.env.*
+!.env.example
